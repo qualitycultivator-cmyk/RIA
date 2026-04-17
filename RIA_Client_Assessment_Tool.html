@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RIA Client Risk Assessment Tool</title>
+<style>
+  /* No external font dependency — system fonts only for full offline support */
+  :root {
+    --navy:#1d3557;
+    --accent:#457b9d;
+    --seafoam:#52b2bf;
+    --sand:#f4f1ec;
+    --sand2:#ece8e0;
+    --bg:#f7f5f0;
+    --card:#ffffff;
+    --card2:#f0ede8;
+    --line:#ddd9d0;
+    --text:#2c3e50;
+    --text2:#6b7d8f;
+    --text3:#8a9bae;
+    --low:#8ea6b8;
+    --mod:#4a7fa5;
+    --hi:#1d3557;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:22px 36px}
+  .legend-strip{background:var(--card2);border-bottom:1px solid var(--line);padding:8px 36px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto}
+  header h1{margin:0 0 6px;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:.3px}
+  header p{margin:0;font-size:13.5px;color:rgba(255,255,255,0.65);font-weight:300;max-width:680px}
+  .layout{display:grid;grid-template-columns:1fr 370px;gap:28px;max-width:1400px;margin:28px auto;padding:0 28px}
+  @media(max-width:1100px){.layout{grid-template-columns:1fr}}
+  .part{margin-bottom:28px}
+  .part-title{font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.8px;text-transform:uppercase;
+              border-bottom:2px solid var(--seafoam);padding-bottom:8px;margin:8px 0 10px}
+  .part-desc{font-size:12.5px;color:var(--text2);font-style:italic;margin-bottom:14px}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:10px;
+         transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+  .qcard:hover{box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+  .qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+  .qnum{font-weight:700;color:var(--text3);font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+  .qtext{font-weight:600;font-size:14.5px;margin:2px 0 4px;color:var(--navy)}
+  .qtags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+  .tag{font-size:9.5px;padding:2px 7px;border-radius:3px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .tag-tol{background:rgba(29,53,87,0.08);color:var(--navy);border:1px solid rgba(29,53,87,0.2)}
+  .tag-cap{background:rgba(82,178,191,0.1);color:#2a8a97;border:1px solid rgba(82,178,191,0.3)}
+  .tag-goals{background:rgba(69,123,157,0.1);color:#2e6485;border:1px solid rgba(69,123,157,0.3)}
+  .tag-beh{background:rgba(100,130,160,0.1);color:#4a6a88;border:1px solid rgba(100,130,160,0.3)}
+  .tag-macro{background:rgba(140,166,184,0.12);color:#4e6a80;border:1px solid rgba(140,166,184,0.35)}
+  .qnote{font-size:11.5px;color:var(--text2);font-style:italic;margin-bottom:10px;
+         border-left:2px solid var(--seafoam);padding-left:8px;line-height:1.55}
+  .opt{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:4px;cursor:pointer;
+       margin-bottom:3px;border:1px solid transparent;transition:.12s}
+  .opt:hover{background:rgba(69,123,157,0.05);border-color:rgba(69,123,157,0.18)}
+  .opt input{margin-top:3px;accent-color:var(--accent)}
+  .opt.selected{background:rgba(69,123,157,0.07);border-color:rgba(69,123,157,0.3)}
+  .opt-label{flex:1;font-size:13.5px;color:var(--text)}
+  .opt-signal{font-size:10px;padding:2px 8px;border-radius:3px;font-weight:600;white-space:nowrap;
+              align-self:center;letter-spacing:.3px}
+  .sig-na{background:rgba(160,155,145,0.14);color:#7a7468;border:1px solid rgba(160,155,145,0.35)}
+  .sig-1{background:rgba(180,160,100,0.16);color:#6e5820;border:1px solid rgba(180,160,100,0.38)}
+  .sig-2{background:rgba(82,178,191,0.18);color:#1e7a8a;border:1px solid rgba(82,178,191,0.4)}
+  .sig-3{background:rgba(69,123,157,0.18);color:#2a5e82;border:1px solid rgba(69,123,157,0.4)}
+  .sig-4{background:rgba(40,85,138,0.18);color:#1c4872;border:1px solid rgba(40,85,138,0.4)}
+  .sig-5{background:rgba(29,53,87,0.2);color:#1d3557;border:1px solid rgba(29,53,87,0.45)}
+
+  .dash{position:sticky;top:16px;align-self:start;background:var(--card);border:1px solid var(--line);
+        border-radius:8px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,0.06)}
+  .dash h2{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.8px;text-transform:uppercase}
+  .progress{height:3px;background:var(--sand2);border-radius:2px;overflow:hidden;margin:6px 0 12px}
+  .progress div{height:100%;background:linear-gradient(90deg,var(--seafoam),var(--accent));transition:width .3s}
+  .overall{text-align:center;padding:16px;border-radius:6px;background:var(--sand);
+           border:1px solid var(--line);margin-bottom:16px}
+  .overall .score{font-size:44px;font-weight:700;color:var(--navy);line-height:1}
+  .overall .band{font-size:13px;color:var(--accent);margin-top:5px;font-weight:700;letter-spacing:.5px}
+  .overall .sub{font-size:10.5px;color:var(--text3);margin-top:4px;line-height:1.5}
+  .dim{margin-bottom:10px}
+  .dim-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+  .dim-row b{color:var(--text);font-weight:600}
+  .dim-row span{color:var(--accent);font-weight:700;font-size:11px}
+  .bar{height:5px;background:var(--sand2);border-radius:3px;overflow:hidden}
+  .bar div{height:100%;transition:width .3s,background .3s}
+  .narrative{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--text)}
+  .narrative h3{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.8px}
+  .narrative p{margin:0 0 8px;color:var(--text);line-height:1.6}
+  .macro-box{background:rgba(82,178,191,0.06);border:1px solid rgba(82,178,191,0.22);
+             border-radius:4px;padding:12px;font-size:11.5px;margin-top:10px;color:var(--text);line-height:1.65}
+  .btn{display:block;width:100%;padding:10px;background:var(--navy);color:#fff;
+       border:1px solid var(--navy);border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;
+       margin-top:10px;letter-spacing:.3px;transition:.15s}
+  .btn:hover{background:#254873}
+  .btn.secondary{background:transparent;color:var(--accent);border-color:var(--accent);margin-top:6px}
+  .btn.secondary:hover{background:rgba(69,123,157,0.07)}
+  .legend-strip span{font-size:10.5px;padding:3px 10px;border-radius:3px;font-weight:600;white-space:nowrap}
+  footer{text-align:center;color:var(--text3);font-size:11px;padding:24px;
+         border-top:1px solid var(--line);margin-top:8px;opacity:.8}
+  /* Noscript / email-preview banner */
+  .js-notice{display:none}
+  noscript .js-notice{display:block!important}
+  .noscript-banner{background:#1d3557;color:#fff;padding:18px 28px;font-size:14px;line-height:1.6;border-bottom:3px solid #52b2bf}
+  .noscript-banner strong{font-size:16px;display:block;margin-bottom:6px}
+  .noscript-banner p{margin:0;opacity:.85}
+  .alloc{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .alloc h3{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.8px}
+  .alloc-bar{display:flex;height:28px;border-radius:4px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
+  .alloc-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;
+             font-weight:700;transition:.3s}
+  .alloc-eq{background:#1d4e7a}
+  .alloc-bond{background:#3aabab}
+  .alloc-b3{background:#c4904a}
+  .alloc-opp{background:#7a6aaa}
+  .alloc-cash{background:#a0adb8}
+  .alloc-table{font-size:12px;margin-top:6px}
+  .alloc-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+  .alloc-row:last-child{border-bottom:none}
+  .alloc-row b{color:var(--navy)}
+  .alloc-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .alloc-notes{font-size:11px;color:var(--text2);margin-top:8px;line-height:1.6}
+  .alloc-notes li{margin-bottom:3px}
+  .alloc-meta{font-size:10.5px;color:var(--accent);font-style:italic;margin-top:5px}
+  /* Input fields */
+  input[type=text],input[type=number]{
+    background:#fff;border:1px solid var(--line);color:var(--text);border-radius:4px;
+    outline:none;transition:.2s}
+  input[type=text]:focus,input[type=number]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(69,123,157,0.12)}
+  input[type=text]::placeholder,input[type=number]::placeholder{color:var(--text3)}
+</style>
+</head>
+<body>
+<noscript>
+<div class="noscript-banner">
+  <strong>⬇ Download required for full functionality</strong>
+  <p>This tool is being viewed in an email or document preview, which blocks the JavaScript needed to calculate scores and allocations. To use it fully: <strong>download this file</strong>, then open it by double-clicking — it will open in your browser (Chrome, Safari, Firefox, or Edge) with complete functionality.</p>
+</div>
+</noscript>
+<header>
+  <h1>Client Risk Assessment</h1>
+</header>
+<div class="legend-strip">
+  <span class="sig-1">Low</span>
+  <span class="sig-2">Mod-Low</span>
+  <span class="sig-3">Moderate</span>
+  <span class="sig-4">Mod-High</span>
+  <span class="sig-5">High</span>
+  <span class="sig-na">Unscored</span>
+</div>
+
+<div class="layout">
+  <main>
+    <div class="qcard" style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px">Client Information</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div style="flex:1;min-width:160px">
+          <label style="font-size:11px;font-weight:700;color:var(--text2);display:block;margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase">Name</label>
+          <input id="clientName" type="text" placeholder="Full name" oninput="recalc()" style="width:100%;padding:8px 10px;font-size:13px">
+        </div>
+        <div style="flex:0;min-width:120px">
+          <label style="font-size:11px;font-weight:700;color:var(--text2);display:block;margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase">Age</label>
+          <input id="clientAge" type="number" min="18" max="100" placeholder="e.g. 45" oninput="recalc()" style="width:100%;padding:8px 10px;font-size:13px">
+        </div>
+      </div>
+    </div>
+    <div id="questions">
+    <section class="part">
+      <div class="part-title">Part A — Time Horizon & Goals</div>
+      
+    <div class="qcard" id="card-Q1">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q1</div>
+          <div class="qtext">When do you anticipate needing to draw from these investments for living expenses?</div>
+          <div class="qtags"><span class="tag tag-goals">Goals</span><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q1" data-i="0">
+      <input type="radio" name="Q1" value="0">
+      <span class="opt-label">Within the next 5 years</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="1">
+      <input type="radio" name="Q1" value="1">
+      <span class="opt-label">In 5–10 years</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="2">
+      <input type="radio" name="Q1" value="2">
+      <span class="opt-label">In 10–15 years</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="3">
+      <input type="radio" name="Q1" value="3">
+      <span class="opt-label">In 15–20 years</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="4">
+      <input type="radio" name="Q1" value="4">
+      <span class="opt-label">In 20–25 years</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="5">
+      <input type="radio" name="Q1" value="5">
+      <span class="opt-label">In 25–30 years</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q1" data-i="6">
+      <input type="radio" name="Q1" value="6">
+      <span class="opt-label">More than 30 years, or investing primarily for heirs</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q2">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q2</div>
+          <div class="qtext">If your financial life were exactly as you'd want it — what would be different from today?</div>
+          <div class="qtags"><span class="tag tag-goals">Goals</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q2" data-i="0">
+      <input type="radio" name="Q2" value="0">
+      <span class="opt-label">Primarily security / stability-focused ("I'd have no financial worries"; "I'd own my home outright")</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q2" data-i="1">
+      <input type="radio" name="Q2" value="1">
+      <span class="opt-label">Balance of security and lifestyle goals</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q2" data-i="2">
+      <input type="radio" name="Q2" value="2">
+      <span class="opt-label">Strongly aspiration / wealth-building focused ("I'd have built something meaningful"; "I'd have created generational wealth")</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q3">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q3</div>
+          <div class="qtext">Which matters most to you right now?</div>
+          <div class="qtags"><span class="tag tag-goals">Goals</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q3" data-i="0">
+      <input type="radio" name="Q3" value="0">
+      <span class="opt-label">Retirement security / "I can't run out of money"</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q3" data-i="1">
+      <input type="radio" name="Q3" value="1">
+      <span class="opt-label">Funding education or major expenses for children, grandchildren, or other family members</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q3" data-i="2">
+      <input type="radio" name="Q3" value="2">
+      <span class="opt-label">Maintaining lifestyle / travel / experiences</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q3" data-i="3">
+      <input type="radio" name="Q3" value="3">
+      <span class="opt-label">Legacy / wealth transfer / charitable giving</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    </section>
+    <section class="part">
+      <div class="part-title">Part B — Risk Capacity: Financial Ability to Bear Loss</div>
+      
+    <div class="qcard" id="card-Q4">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q4</div>
+          <div class="qtext">How many months of essential living expenses do you have in liquid savings (separate from investment accounts)?</div>
+          <div class="qtags"><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q4" data-i="0">
+      <input type="radio" name="Q4" value="0">
+      <span class="opt-label">Less than 1 month</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q4" data-i="1">
+      <input type="radio" name="Q4" value="1">
+      <span class="opt-label">1–3 months</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q4" data-i="2">
+      <input type="radio" name="Q4" value="2">
+      <span class="opt-label">3–6 months</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q4" data-i="3">
+      <input type="radio" name="Q4" value="3">
+      <span class="opt-label">6–12 months</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q4" data-i="4">
+      <input type="radio" name="Q4" value="4">
+      <span class="opt-label">More than 12 months</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q5">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q5</div>
+          <div class="qtext">How stable and predictable is your primary income over the next 5 years?</div>
+          <div class="qtags"><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q5" data-i="0">
+      <input type="radio" name="Q5" value="0">
+      <span class="opt-label">Very unstable — commission/bonus/entrepreneurial income</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q5" data-i="1">
+      <input type="radio" name="Q5" value="1">
+      <span class="opt-label">Somewhat variable — bonuses or performance pay are significant</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q5" data-i="2">
+      <input type="radio" name="Q5" value="2">
+      <span class="opt-label">Mostly stable with minor variability</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q5" data-i="3">
+      <input type="radio" name="Q5" value="3">
+      <span class="opt-label">Very stable — salary, pension, or government employment</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q6">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q6</div>
+          <div class="qtext">What percentage of your total investable assets would you need access to within the next 12 months for known expenses (home purchase, tuition, medical, etc.)?</div>
+          <div class="qtags"><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q6" data-i="0">
+      <input type="radio" name="Q6" value="0">
+      <span class="opt-label">More than 25%</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q6" data-i="1">
+      <input type="radio" name="Q6" value="1">
+      <span class="opt-label">10%–25%</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q6" data-i="2">
+      <input type="radio" name="Q6" value="2">
+      <span class="opt-label">5%–10%</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q6" data-i="3">
+      <input type="radio" name="Q6" value="3">
+      <span class="opt-label">Less than 5% or none</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    </section>
+    <section class="part">
+      <div class="part-title">Part C — Risk Tolerance: Psychological Willingness</div>
+      
+    <div class="qcard" id="card-Q7">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q7</div>
+          <div class="qtext">If your total investment portfolio dropped 20% in a single month, what would you actually do?</div>
+          <div class="qtags"><span class="tag tag-tol">Tolerance</span><span class="tag tag-beh">Behavioral</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q7" data-i="0">
+      <input type="radio" name="Q7" value="0">
+      <span class="opt-label">Sell everything immediately</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q7" data-i="1">
+      <input type="radio" name="Q7" value="1">
+      <span class="opt-label">Sell some to reduce exposure</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q7" data-i="2">
+      <input type="radio" name="Q7" value="2">
+      <span class="opt-label">Do nothing — wait it out</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q7" data-i="3">
+      <input type="radio" name="Q7" value="3">
+      <span class="opt-label">Buy more — take advantage of lower prices</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q8">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q8</div>
+          <div class="qtext">Suppose you had $100,000 invested. Which outcome would make you feel worse?</div>
+          <div class="qtags"><span class="tag tag-tol">Tolerance</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q8" data-i="0">
+      <input type="radio" name="Q8" value="0">
+      <span class="opt-label">Losing $10,000 (portfolio falls to $90K)</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q8" data-i="1">
+      <input type="radio" name="Q8" value="1">
+      <span class="opt-label">Not gaining $25,000 (staying at $100K when it could have been $125K)</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    <label class="opt" data-q="Q8" data-i="2">
+      <input type="radio" name="Q8" value="2">
+      <span class="opt-label">Both feel equally bad</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q9">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q9</div>
+          <div class="qtext">You are offered a guaranteed payment of $3,000 or a 50/50 chance to win $6,000 or nothing. Which do you choose?</div>
+          <div class="qtags"><span class="tag tag-tol">Tolerance</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q9" data-i="0">
+      <input type="radio" name="Q9" value="0">
+      <span class="opt-label">Take the guaranteed $3,000</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q9" data-i="1">
+      <input type="radio" name="Q9" value="1">
+      <span class="opt-label">Take the 50/50 gamble</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q10">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q10</div>
+          <div class="qtext">What is the maximum percentage loss you could stomach in your investment portfolio over a 12-month period before you would seriously reconsider your strategy?</div>
+          <div class="qtags"><span class="tag tag-tol">Tolerance</span><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q10" data-i="0">
+      <input type="radio" name="Q10" value="0">
+      <span class="opt-label">Less than 5%</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q10" data-i="1">
+      <input type="radio" name="Q10" value="1">
+      <span class="opt-label">5%–10%</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q10" data-i="2">
+      <input type="radio" name="Q10" value="2">
+      <span class="opt-label">10%–20%</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q10" data-i="3">
+      <input type="radio" name="Q10" value="3">
+      <span class="opt-label">20%–30%</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q10" data-i="4">
+      <input type="radio" name="Q10" value="4">
+      <span class="opt-label">More than 30%</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q11">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q11</div>
+          <div class="qtext">Imagine you unexpectedly received $20,000 that you don't need for the next 10+ years. Which option would you most likely choose?</div>
+          <div class="qtags"><span class="tag tag-tol">Tolerance</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q11" data-i="0">
+      <input type="radio" name="Q11" value="0">
+      <span class="opt-label">A savings account, CD, or money market fund</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q11" data-i="1">
+      <input type="radio" name="Q11" value="1">
+      <span class="opt-label">A diversified bond or bond-fund portfolio</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q11" data-i="2">
+      <input type="radio" name="Q11" value="2">
+      <span class="opt-label">A balanced portfolio of stocks and bonds</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q11" data-i="3">
+      <input type="radio" name="Q11" value="3">
+      <span class="opt-label">A diversified stock or stock-fund portfolio</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q11" data-i="4">
+      <input type="radio" name="Q11" value="4">
+      <span class="opt-label">Individual stocks or a concentrated bet on a sector/theme I believe in</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    </section>
+    <section class="part">
+      <div class="part-title">Part D — Behavioral Finance: Composure, Biases & Past Behavior</div>
+      
+    <div class="qcard" id="card-Q12">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q12</div>
+          <div class="qtext">Think back to March 2020 (or the 2008–2009 financial crisis). What did you actually do with your investments, and how did you feel?</div>
+          <div class="qtags"><span class="tag tag-beh">Behavioral</span><span class="tag tag-tol">Tolerance</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q12" data-i="0">
+      <input type="radio" name="Q12" value="0">
+      <span class="opt-label">"I sold everything / most of my portfolio"</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q12" data-i="1">
+      <input type="radio" name="Q12" value="1">
+      <span class="opt-label">"I sold some but stayed mostly invested"</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q12" data-i="2">
+      <input type="radio" name="Q12" value="2">
+      <span class="opt-label">"I didn't touch anything — just watched and waited"</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q12" data-i="3">
+      <input type="radio" name="Q12" value="3">
+      <span class="opt-label">"I bought more"</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    <label class="opt" data-q="Q12" data-i="4">
+      <input type="radio" name="Q12" value="4">
+      <span class="opt-label">"I wasn't invested then" / "I was too young"</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q13">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q13</div>
+          <div class="qtext">When you hear negative financial news or see your portfolio down, what's your first instinct?</div>
+          <div class="qtags"><span class="tag tag-beh">Behavioral</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q13" data-i="0">
+      <input type="radio" name="Q13" value="0">
+      <span class="opt-label">Panic / anxiety / urge to sell immediately</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q13" data-i="1">
+      <input type="radio" name="Q13" value="1">
+      <span class="opt-label">Worry, but I usually wait before acting</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q13" data-i="2">
+      <input type="radio" name="Q13" value="2">
+      <span class="opt-label">I check the news to understand what's happening, but I don't act impulsively</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q13" data-i="3">
+      <input type="radio" name="Q13" value="3">
+      <span class="opt-label">I see it as a potential opportunity</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q14">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q14</div>
+          <div class="qtext">Looking back, what is the ONE investment decision you most regret? (Pick the single strongest example. This is used to identify potential biases — it does not affect your risk score.)</div>
+          <div class="qtags"><span class="tag tag-beh">Behavioral</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q14" data-i="0">
+      <input type="radio" name="Q14" value="0">
+      <span class="opt-label">Holding a losing position too long, hoping it would recover</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q14" data-i="1">
+      <input type="radio" name="Q14" value="1">
+      <span class="opt-label">Selling too early and missing a subsequent run-up</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q14" data-i="2">
+      <input type="radio" name="Q14" value="2">
+      <span class="opt-label">Following a friend's or media tip that lost money</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q14" data-i="3">
+      <input type="radio" name="Q14" value="3">
+      <span class="opt-label">Putting too much in one position, stock, or sector</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q14" data-i="4">
+      <input type="radio" name="Q14" value="4">
+      <span class="opt-label">Not investing at all — leaving money in cash too long</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    <label class="opt" data-q="Q14" data-i="5">
+      <input type="radio" name="Q14" value="5">
+      <span class="opt-label">No major regrets I can recall</span>
+      <span class="opt-signal sig-na">Unscored</span>
+    </label>
+    </div>
+    </section>
+    <section class="part">
+      <div class="part-title">Part E — Macro Concerns: Inflation, Debasement & FOMO</div>
+      
+    <div class="qcard" id="card-Q15">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q15</div>
+          <div class="qtext">How concerned are you that inflation will erode your purchasing power over your investment horizon?</div>
+          <div class="qtags"><span class="tag tag-macro">Macro</span><span class="tag tag-goals">Goals</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q15" data-i="0">
+      <input type="radio" name="Q15" value="0">
+      <span class="opt-label">Not at all concerned — I trust the system to manage it</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q15" data-i="1">
+      <input type="radio" name="Q15" value="1">
+      <span class="opt-label">Somewhat concerned but not a primary worry</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q15" data-i="2">
+      <input type="radio" name="Q15" value="2">
+      <span class="opt-label">Very concerned — inflation is one of my main financial fears</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q15" data-i="3">
+      <input type="radio" name="Q15" value="3">
+      <span class="opt-label">I believe high inflation is structurally persistent and will significantly harm my wealth</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q16">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q16</div>
+          <div class="qtext">How worried are you about currency debasement or government fiscal policy undermining the value of traditional financial assets over the long term?</div>
+          <div class="qtags"><span class="tag tag-macro">Macro</span><span class="tag tag-goals">Goals</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q16" data-i="0">
+      <input type="radio" name="Q16" value="0">
+      <span class="opt-label">Not a concern — I trust institutional frameworks and central banks</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q16" data-i="1">
+      <input type="radio" name="Q16" value="1">
+      <span class="opt-label">Mildly concerned — I think about it but don't think it requires major portfolio changes</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q16" data-i="2">
+      <input type="radio" name="Q16" value="2">
+      <span class="opt-label">Significantly concerned — I want meaningful protection against fiat currency risk</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q16" data-i="3">
+      <input type="radio" name="Q16" value="3">
+      <span class="opt-label">Deeply concerned — I believe the current monetary system is fundamentally unsound</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q17">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q17</div>
+          <div class="qtext">Have you ever felt you missed out on a major investment opportunity (Bitcoin, tech stocks, real estate, etc.) and later regretted not investing? How did that affect your investment decisions afterward?</div>
+          <div class="qtags"><span class="tag tag-macro">Macro</span><span class="tag tag-beh">Behavioral</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q17" data-i="0">
+      <input type="radio" name="Q17" value="0">
+      <span class="opt-label">"Yes, and afterward I made sure not to miss the next one"</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    <label class="opt" data-q="Q17" data-i="1">
+      <input type="radio" name="Q17" value="1">
+      <span class="opt-label">"Yes, and I still think about it — but I haven't changed my approach much"</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q17" data-i="2">
+      <input type="radio" name="Q17" value="2">
+      <span class="opt-label">"Yes, but I've made peace with it — you can't catch every opportunity"</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q17" data-i="3">
+      <input type="radio" name="Q17" value="3">
+      <span class="opt-label">"No — seeing others profit from investments I didn't make doesn't really bother me"</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q18">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q18</div>
+          <div class="qtext">How important is it to you that your portfolio keeps pace with, or outperforms, what you see peers or the broader market doing?</div>
+          <div class="qtags"><span class="tag tag-macro">Macro</span><span class="tag tag-beh">Behavioral</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q18" data-i="0">
+      <input type="radio" name="Q18" value="0">
+      <span class="opt-label">Very important — underperforming would feel like failure</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    <label class="opt" data-q="Q18" data-i="1">
+      <input type="radio" name="Q18" value="1">
+      <span class="opt-label">Somewhat important — I do check how the market is doing vs. my portfolio</span>
+      <span class="opt-signal sig-4">Mod-High</span>
+    </label>
+    <label class="opt" data-q="Q18" data-i="2">
+      <input type="radio" name="Q18" value="2">
+      <span class="opt-label">Not very important — I care more about meeting my own goals</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q18" data-i="3">
+      <input type="radio" name="Q18" value="3">
+      <span class="opt-label">Not at all — I don't pay attention to what others are doing</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    </div>
+    </section>
+    <section class="part">
+      <div class="part-title">Part F — Additional Suitability Factors</div>
+      
+    <div class="qcard" id="card-Q19">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q19</div>
+          <div class="qtext">How would you describe your knowledge and experience with investing?</div>
+          <div class="qtags"><span class="tag tag-beh">Behavioral</span><span class="tag tag-cap">Capacity</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q19" data-i="0">
+      <input type="radio" name="Q19" value="0">
+      <span class="opt-label">Little to no experience — I'm new to investing</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    <label class="opt" data-q="Q19" data-i="1">
+      <input type="radio" name="Q19" value="1">
+      <span class="opt-label">Some experience — I understand basics but not complex strategies</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q19" data-i="2">
+      <input type="radio" name="Q19" value="2">
+      <span class="opt-label">Moderate experience — I've invested through market cycles and understand risk/return</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q19" data-i="3">
+      <input type="radio" name="Q19" value="3">
+      <span class="opt-label">Sophisticated — I have professional or extensive personal investing experience</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    </div>
+    <div class="qcard" id="card-Q20">
+      <div class="qhead">
+        <div>
+          <div class="qnum">Q20</div>
+          <div class="qtext">Are there any investments, sectors, or activities you would never want your portfolio to include — for ethical, personal, or financial reasons?</div>
+          <div class="qtags"><span class="tag tag-goals">Goals</span></div>
+        </div>
+      </div>
+      
+    <label class="opt" data-q="Q20" data-i="0">
+      <input type="radio" name="Q20" value="0">
+      <span class="opt-label">No restrictions — invest for best risk-adjusted return regardless of sector</span>
+      <span class="opt-signal sig-5">High</span>
+    </label>
+    <label class="opt" data-q="Q20" data-i="1">
+      <input type="radio" name="Q20" value="1">
+      <span class="opt-label">Some restrictions (specific companies or minor sector exclusions)</span>
+      <span class="opt-signal sig-3">Moderate</span>
+    </label>
+    <label class="opt" data-q="Q20" data-i="2">
+      <input type="radio" name="Q20" value="2">
+      <span class="opt-label">Significant restrictions (multiple sectors or broad ESG screens)</span>
+      <span class="opt-signal sig-2">Mod-Low</span>
+    </label>
+    <label class="opt" data-q="Q20" data-i="3">
+      <input type="radio" name="Q20" value="3">
+      <span class="opt-label">Strong values-based mandate — portfolio must fully align with specific principles</span>
+      <span class="opt-signal sig-1">Low</span>
+    </label>
+    </div>
+    </section>
+</div>
+  </main>
+  <aside class="dash">
+    <h2>Live Risk Profile</h2>
+    <div class="progress"><div id="progress" style="width:0"></div></div>
+    <div id="progressText" style="font-size:11px;color:#666;margin-top:-8px;margin-bottom:12px">0 of 20 answered</div>
+
+    <div class="overall">
+      <div class="score" id="overallScore">—</div>
+      <div class="band" id="overallBand">Awaiting inputs</div>
+      <div class="sub" id="overallSub">Capacity ceiling &amp; behavioral composure applied where relevant</div>
+    </div>
+
+    <div class="dim"><div class="dim-row"><b>Risk Tolerance</b><span id="tolScore">—</span></div><div class="bar"><div id="tolBar" style="width:0"></div></div></div>
+    <div class="dim"><div class="dim-row"><b>Risk Capacity</b><span id="capScore">—</span></div><div class="bar"><div id="capBar" style="width:0"></div></div></div>
+    <div class="dim"><div class="dim-row"><b>Goals / Horizon</b><span id="goalScore">—</span></div><div class="bar"><div id="goalBar" style="width:0"></div></div></div>
+    <div class="dim"><div class="dim-row"><b>Behavioral / Composure</b><span id="behScore">—</span></div><div class="bar"><div id="behBar" style="width:0"></div></div></div>
+    <div class="dim"><div class="dim-row"><b>Macro Concerns <i style="font-weight:400;color:#888">(informational)</i></b><span id="macroScore">—</span></div><div class="bar"><div id="macroBar" style="width:0"></div></div></div>
+
+    <div class="alloc" id="allocBox" style="display:none">
+      <h3>Suggested Allocation</h3>
+      <div class="alloc-bar" id="allocBar"></div>
+      <div class="alloc-table" id="allocTable"></div>
+      <div class="alloc-meta" id="allocMeta"></div>
+      <ul class="alloc-notes" id="allocNotes"></ul>
+    </div>
+
+    <div class="narrative" id="narrativeBox" style="display:none">
+      <h3>Qualitative Assessment</h3>
+      <div id="narrativeList"></div>
+      <div class="macro-box" id="macroBox" style="display:none"></div>
+    </div>
+
+    <button class="btn" onclick="downloadSummary()">Download Summary</button>
+    <button class="btn secondary" onclick="resetAll()">Reset</button>
+  </aside>
+</div>
+
+<footer>RIA Question Bank v3 · Scoring dimensions: Tolerance, Capacity, Goals, Behavioral, Macro · Capacity ceiling and behavioral composure modifiers applied · Macro factors are informational only</footer>
+
+<script>
+// Signals: 1=Low, 2=ModLow, 3=Mod, 4=ModHigh, 5=High
+const sigLabel = {1:'Low',2:'Mod-Low',3:'Moderate',4:'Mod-High',5:'High'};
+
+const questions = [
+  // PART A — GOALS & TIME HORIZON (formerly Part C)
+  {id:'Q1', part:'A', dims:['goals','capacity'],
+   q:"When do you anticipate needing to draw from these investments for living expenses?",
+   note:"Time horizon is the single most powerful objective determinant of appropriate risk level. Combined with your age above, your answer pinpoints a starting Vanguard Target-Date Fund allocation, which is then adjusted up or down based on your overall risk score.",
+   opts:[
+    {s:1, mid:2.5, t:"Within the next 5 years",imp:"Near-term drawdown. Portfolio must be heavily short-duration. Sequence-of-returns risk is dominant. Starting TDF: Target Retirement Income or 2025–2030."},
+    {s:2, mid:7.5, t:"In 5–10 years",imp:"Medium-term horizon. Balanced approach with meaningful fixed income. Begin building a decumulation structure. Starting TDF: ~2030–2035."},
+    {s:2, mid:12.5, t:"In 10–15 years",imp:"Medium horizon. Balanced-to-growth allocation appropriate. Starting TDF: ~2035–2040."},
+    {s:3, mid:17.5, t:"In 15–20 years",imp:"Standard accumulation phase. Growth-oriented allocation supportable. Starting TDF: ~2040–2045."},
+    {s:4, mid:22.5, t:"In 20–25 years",imp:"Long horizon. Growth-oriented allocation supportable; market volatility has time to mean-revert. Starting TDF: ~2045–2050."},
+    {s:4, mid:27.5, t:"In 25–30 years",imp:"Long horizon. Near-maximum equity allocation defensible. Starting TDF: ~2050–2055."},
+    {s:5, mid:35, t:"More than 30 years, or investing primarily for heirs",imp:"Multigenerational horizon. Maximum growth orientation defensible. May include illiquid alternatives. Starting TDF: 2060+."}
+   ]},
+  {id:'Q2', part:'A', dims:['goals'],
+   q:"If your financial life were exactly as you'd want it — what would be different from today?",
+   note:"Kinder Question 1. Vision-first questions activate the Positive Emotional Attractor state, producing more open disclosure.",
+   opts:[
+    {s:1,t:"Primarily security / stability-focused (\"I'd have no financial worries\"; \"I'd own my home outright\")",imp:"Safety-oriented client. Safety Bucket should be large. Primary goal is capital preservation and income certainty, not growth."},
+    {s:3,t:"Balance of security and lifestyle goals",imp:"Standard goals-based framework applies. Allocate across Safety, Market, and Aspirational buckets per ambitions."},
+    {s:5,t:"Strongly aspiration / wealth-building focused (\"I'd have built something meaningful\"; \"I'd have created generational wealth\")",imp:"Aspirational-dominant client. Larger Aspirational Bucket appropriate. Ensure Safety bucket still adequately funds essentials."}
+   ]},
+  {id:'Q3', part:'A', dims:['goals'],
+   q:"Which matters most to you right now?",
+   note:"Brunel's needs/wants/wishes/dreams framework maps goal priority to required success probability (needs ≈99%, wants ≈90%, wishes ≈75%, dreams ≈50%).",
+   opts:[
+    {s:1,t:"Retirement security / \"I can't run out of money\"",imp:"Assign ~99% success probability. Size the Safety portfolio accordingly. Growth goals are secondary."},
+    {s:2,t:"Funding education or major expenses for children, grandchildren, or other family members",imp:"Time-bound goal with moderate success requirement (~90%). Use age-appropriate glide path where applicable. Reduces risk budget for other goals."},
+    {s:3,t:"Maintaining lifestyle / travel / experiences",imp:"Wish-level goal (~75% probability). Market bucket serves this objective. Can tolerate moderate variance."},
+    {s:5,t:"Legacy / wealth transfer / charitable giving",imp:"Long time horizon legacy goals support maximum growth orientation. Can tolerate high variance since shortfall doesn't affect client's own security."}
+   ]},
+
+  // PART B — CAPACITY
+  {id:'Q4', part:'B', dims:['capacity'],
+   q:"How many months of essential living expenses do you have in liquid savings (separate from investment accounts)?",
+   note:"Emergency reserves determine whether a client can stay invested through drawdowns without forced selling.",
+   opts:[
+    {s:1,t:"Less than 1 month",imp:"Severe capacity constraint. Client is one unexpected expense from forced selling. Priority #1 before any portfolio construction is building an emergency fund. Conservative allocation regardless of stated tolerance."},
+    {s:2,t:"1–3 months",imp:"Critical capacity constraint. Client exposed to forced selling in a moderate shock. Build emergency reserves in parallel with conservative allocation."},
+    {s:3,t:"3–6 months",imp:"Adequate but thin. Moderate constraint on illiquidity. Avoid alternatives and lock-up structures; standard balanced allocation appropriate."},
+    {s:4,t:"6–12 months",imp:"Solid foundation. Limited capacity constraint from liquidity. Standard-to-growth allocation per tolerance is appropriate."},
+    {s:5,t:"More than 12 months",imp:"Excellent liquidity buffer. Strong capacity to hold through multi-year downturns. Supports higher equity and illiquid alternatives if otherwise suitable."}
+   ]},
+  {id:'Q5', part:'B', dims:['capacity'],
+   q:"How stable and predictable is your primary income over the next 5 years?",
+   note:"CFA Institute IPS framework recognizes human capital as a large implicit asset. Volatile income already has equity-like risk embedded.",
+   opts:[
+    {s:1,t:"Very unstable — commission/bonus/entrepreneurial income",imp:"Human capital is equity-like. Financial portfolio should be tilted conservative to offset. Limited capacity for additional volatility."},
+    {s:2,t:"Somewhat variable — bonuses or performance pay are significant",imp:"Moderate human capital risk. Some constraint on equity allocation. Verify whether variable component correlates with equity markets."},
+    {s:3,t:"Mostly stable with minor variability",imp:"Standard assessment — no additional human capital constraint applies."},
+    {s:5,t:"Very stable — salary, pension, or government employment",imp:"Bond-like human capital supports higher equity allocation in financial portfolio."}
+   ]},
+  {id:'Q6', part:'B', dims:['capacity'],
+   q:"What percentage of your total investable assets would you need access to within the next 12 months for known expenses (home purchase, tuition, medical, etc.)?",
+   note:"Near-term liquidity needs are a capacity hard floor — money needed within 12 months cannot absorb a 20–30% drawdown.",
+   opts:[
+    {s:1,t:"More than 25%",imp:"Severe liquidity constraint. That portion must be entirely in cash or near-cash equivalents."},
+    {s:2,t:"10%–25%",imp:"Material liquidity need. Ring-fence that percentage in short-term instruments. Apply normal allocation logic to the remainder."},
+    {s:3,t:"5%–10%",imp:"Manageable liquidity need. Reserve in cash. Remainder invests normally."},
+    {s:5,t:"Less than 5% or none",imp:"Minimal near-term liquidity constraint. Full portfolio can be allocated per long-term goals and tolerance."}
+   ]},
+
+  // PART C — TOLERANCE (formerly Part A)
+  {id:'Q7', part:'C', dims:['tolerance','behavioral'],
+   q:"If your total investment portfolio dropped 20% in a single month, what would you actually do?",
+   note:"The single most diagnostically powerful question in the literature. Past-behavior versions predict decisions ~2× better than hypotheticals.",
+   opts:[
+    {s:1,t:"Sell everything immediately",imp:"Strong constraint on equity allocation. High probability of panic-selling; protective bucket or income-focused strategy essential."},
+    {s:2,t:"Sell some to reduce exposure",imp:"Moderate constraint. More conservative allocation than stated preference suggests, with a designated rebalancing plan."},
+    {s:3,t:"Do nothing — wait it out",imp:"Baseline composure. Consistent with balanced to moderate-growth allocation. Verify this isn't passive inertia masking anxiety."},
+    {s:5,t:"Buy more — take advantage of lower prices",imp:"High composure and true risk tolerance. Consistent with growth or aggressive-growth allocation. Verify capacity supports this."}
+  ]},
+  {id:'Q8', part:'C', dims:['tolerance'],
+   q:"Suppose you had $100,000 invested. Which outcome would make you feel worse?",
+   note:"Directly measures loss aversion asymmetry from Prospect Theory. Loss aversion coefficient averages ~2.25.",
+   opts:[
+    {s:1,t:"Losing $10,000 (portfolio falls to $90K)",imp:"Loss-averse beyond the empirical average (~2.25× coefficient). Protective bucket strategy and conservative equity weighting appropriate."},
+    {s:5,t:"Not gaining $25,000 (staying at $100K when it could have been $125K)",imp:"Gain-seeking / low loss aversion. Supports higher equity allocation but watch for FOMO-driven risk-taking."},
+    {s:3,t:"Both feel equally bad",imp:"Roughly neutral loss aversion at a 2.5× asymmetry — near the prospect-theory baseline. Standard portfolio construction guidance applies."}
+  ]},
+  {id:'Q9', part:'C', dims:['tolerance'],
+   q:"You are offered a guaranteed payment of $3,000 or a 50/50 chance to win $6,000 or nothing. Which do you choose?",
+   note:"Core item from validated Grable & Lytton scale. EV is identical; choice reveals pure risk preference in gain domain.",
+   opts:[
+    {s:null,t:"Take the guaranteed $3,000",imp:"Default choice at equal EV — the modal response and not informative about risk tolerance. Excluded from the tolerance score; only taking the gamble moves the dial."},
+    {s:5,t:"Take the 50/50 gamble",imp:"Risk-seeking (or risk-neutral); willing to accept variance for equal expected value. Supports higher equity / growth allocation. Combine with capacity — risk-seeking + low capacity is a fiduciary concern."}
+  ]},
+  {id:'Q10', part:'C', dims:['tolerance','capacity'],
+   q:"What is the maximum percentage loss you could stomach in your investment portfolio over a 12-month period before you would seriously reconsider your strategy?",
+   note:"Self-reported max drawdown threshold. More actionable than abstract comfort scales because it translates directly to allocation constraints.",
+   opts:[
+    {s:1,t:"Less than 5%",imp:"Extremely conservative. Only money market and short-duration bonds will satisfy this. Flag: may be inconsistent with growth goals."},
+    {s:2,t:"5%–10%",imp:"Conservative. Constrains to mostly bonds and cash with limited equity. Consistent with capital preservation / income objective."},
+    {s:3,t:"10%–20%",imp:"Moderate. Consistent with 40–60% equity allocation. Standard balanced portfolio territory."},
+    {s:4,t:"20%–30%",imp:"Moderate-growth. Consistent with 60–75% equity. Meaningful loss tolerance."},
+    {s:5,t:"More than 30%",imp:"Aggressive. Client can tolerate equity-like drawdowns. Verify this isn't overconfidence formed in a bull market."}
+  ]},
+  {id:'Q11', part:'C', dims:['tolerance'],
+   q:"Imagine you unexpectedly received $20,000 that you don't need for the next 10+ years. Which option would you most likely choose?",
+   note:"Classic Grable & Lytton validated tolerance item. Long-horizon framing removes capacity confounds and produces a clean read on psychological willingness to accept volatility for expected return.",
+   opts:[
+    {s:1,t:"A savings account, CD, or money market fund",imp:"Strong preference for nominal safety even at long horizons. Conservative allocation confirmed; educate on real-return / purchasing-power risk."},
+    {s:2,t:"A diversified bond or bond-fund portfolio",imp:"Risk-averse with some return-seeking. Consistent with a bond-heavy, limited-equity allocation."},
+    {s:3,t:"A balanced portfolio of stocks and bonds",imp:"Moderate tolerance. Consistent with a classic 40–60% equity balanced portfolio."},
+    {s:4,t:"A diversified stock or stock-fund portfolio",imp:"Moderate-to-high tolerance. Supports growth-oriented allocation (70%+ equity) over long horizons."},
+    {s:5,t:"Individual stocks or a concentrated bet on a sector/theme I believe in",imp:"High tolerance with concentration appetite. Verify against capacity and behavioral signals; flag for overconfidence bias."}
+  ]},
+
+  // PART D — BEHAVIORAL
+  {id:'Q12', part:'D', dims:['behavioral','tolerance'],
+   q:"Think back to March 2020 (or the 2008–2009 financial crisis). What did you actually do with your investments, and how did you feel?",
+   note:"★ Highest predictive value — past behavior. Revealed preferences predict future behavior far better than stated preferences.",
+   opts:[
+    {s:1,t:"\"I sold everything / most of my portfolio\"",imp:"Demonstrated panic-selling. True effective tolerance is low regardless of stated tolerance. Behavioral coaching plan essential."},
+    {s:2,t:"\"I sold some but stayed mostly invested\"",imp:"Some loss of composure but not full capitulation. Prepare a pre-commitment agreement for next drawdown."},
+    {s:3,t:"\"I didn't touch anything — just watched and waited\"",imp:"Demonstrated composure. Consistent with moderate-to-growth allocation. Verify whether active conviction or passive inertia."},
+    {s:5,t:"\"I bought more\"",imp:"Demonstrated counter-cyclical behavior — the gold standard. True high composure and tolerance confirmed."},
+    {s:null,t:"\"I wasn't invested then\" / \"I was too young\"",imp:"No revealed preference available — this answer is excluded from the behavioral score. Rely more heavily on psychometric instrument responses and follow-up hypotheticals. Note this data gap in IPS."}
+  ]},
+  {id:'Q13', part:'D', dims:['behavioral'],
+   q:"When you hear negative financial news or see your portfolio down, what's your first instinct?",
+   note:"Part of Kitces & Lurtz's six-question volatility sequence. Emotional question surfaces gut-level response before cognitive rationalization.",
+   opts:[
+    {s:1,t:"Panic / anxiety / urge to sell immediately",imp:"Low composure — high behavioral risk. Pompian Passive Preserver profile likely. Portfolio must stay within comfort zone even if it limits returns."},
+    {s:2,t:"Worry, but I usually wait before acting",imp:"Moderate composure with some delay-of-action. Friendly Follower profile. Cognitive biases may need correction through education."},
+    {s:3,t:"I check the news to understand what's happening, but I don't act impulsively",imp:"Good composure. Analytical response. Independent Individualist profile possible. Educate on confirmation bias."},
+    {s:5,t:"I see it as a potential opportunity",imp:"High composure. Counter-cyclical instinct. May be Active Accumulator profile. Watch for overconfidence."}
+  ]},
+  {id:'Q14', part:'D', dims:['behavioral'],
+   q:"Looking back, what is the ONE investment decision you most regret? (Pick the single strongest example. This is used to identify potential biases — it does not affect your risk score.)",
+   note:"Bias-identification question only. Forces a singular choice to surface the dominant cognitive/emotional pattern. Each answer maps to a specific IPS safeguard. Scoring is intentionally excluded here because regret type reveals the style of bias, not the level of risk appetite.",
+   opts:[
+    {s:null,t:"Holding a losing position too long, hoping it would recover",imp:"Dominant bias: disposition effect / loss aversion (anchoring to the purchase price). Safeguard: systematic rebalancing rules and pre-committed exit discipline."},
+    {s:null,t:"Selling too early and missing a subsequent run-up",imp:"Dominant bias: regret aversion and recency-driven risk reduction. Safeguard: written IPS with pre-committed rebalancing triggers rather than tactical exits."},
+    {s:null,t:"Following a friend's or media tip that lost money",imp:"Dominant bias: herding / social proof. Safeguard: avoid tactical overlay products and themed funds; anchor decisions to the long-term plan rather than short-term narratives."},
+    {s:null,t:"Putting too much in one position, stock, or sector",imp:"Dominant bias: overconfidence / concentration. Safeguard: hard diversification limits in the IPS and periodic concentration review."},
+    {s:null,t:"Not investing at all — leaving money in cash too long",imp:"Dominant bias: inertia / omission. Safeguard: automatic contributions and rebalancing; frame cash drag in concrete dollar terms."},
+    {s:null,t:"No major regrets I can recall",imp:"No dominant bias identified from retrospection. Either genuinely composed or limited reflective insight — probe further during discovery."}
+  ]},
+
+  // PART E — MACRO
+  {id:'Q15', part:'E', dims:['macro','goals'],
+   q:"How concerned are you that inflation will erode your purchasing power over your investment horizon?",
+   note:"Inflation risk is a mainstream planning input with strong empirical support — real returns, not nominal, determine purchasing power.",
+   opts:[
+    {s:1,noSec:true,t:"Not at all concerned — I trust the system to manage it",imp:"May be underweighting real return risk, especially for long-horizon clients. Educate with concrete purchasing power illustrations. Does not affect goals sub-score."},
+    {s:2,noSec:true,t:"Somewhat concerned but not a primary worry",imp:"Mild inflation awareness. Supports standard inflation-hedging (equity tilt, modest TIPS or commodity allocation) without elevating inflation to a primary planning driver. Does not affect goals sub-score."},
+    {s:4,t:"Very concerned — inflation is one of my main financial fears",imp:"Significant planning input. Increases support for real assets (TIPS, REITs, commodities, equity) vs. nominal bonds."},
+    {s:5,t:"I believe high inflation is structurally persistent and will significantly harm my wealth",imp:"Strong inflation view. Incorporate moderate inflation protection but caution against over-allocating to inflation hedges based on point-in-time view."}
+  ]},
+  {id:'Q16', part:'E', dims:['macro','goals'],
+   q:"How worried are you about currency debasement or government fiscal policy undermining the value of traditional financial assets over the long term?",
+   note:"Less well-researched territory. Portfolio implications are contested. Handle evenhandedly.",
+   opts:[
+    {s:1,noSec:true,t:"Not a concern — I trust institutional frameworks and central banks",imp:"Standard allocation approach with conventional asset classes. No currency/debasement adjustment needed. Does not affect goals sub-score."},
+    {s:2,noSec:true,t:"Mildly concerned — I think about it but don't think it requires major portfolio changes",imp:"Mild debasement awareness. A small allocation to gold, commodity, or international diversification (2–5%) may provide psychological comfort without requiring significant portfolio change. Does not affect goals sub-score."},
+    {s:4,t:"Significantly concerned — I want meaningful protection against fiat currency risk",imp:"Moderate real asset allocation appropriate (5–15%). May include TIPS, gold, broad commodity ETF, international equity."},
+    {s:5,t:"Deeply concerned — I believe the current monetary system is fundamentally unsound",imp:"Strong ideological view. A fiduciary conversation is required if client wants to concentrate significantly in speculative inflation hedges."}
+  ]},
+  {id:'Q17', part:'E', dims:['macro','behavioral'],
+   q:"Have you ever felt you missed out on a major investment opportunity (Bitcoin, tech stocks, real estate, etc.) and later regretted not investing? How did that affect your investment decisions afterward?",
+   note:"★ Past Behavior — FOMO / Regret Aversion. FOMO-driven investing is one of the most reliably documented causes of poor investment outcomes.",
+   opts:[
+    {s:5,t:"\"Yes, and afterward I made sure not to miss the next one\"",imp:"High FOMO signal — tolerance score may be inflated by regret aversion rather than genuine comfort with risk. Apply behavioral coaching and rules-based allocation."},
+    {s:4,t:"\"Yes, and I still think about it — but I haven't changed my approach much\"",imp:"Lingering regret present and unresolved. Risk of delayed behavior change — the next bull cycle may trigger catch-up buying. Pre-commit to an allocation review process that separates \"I want to own this\" from \"I'm afraid of missing out.\""},
+    {s:3,noSec:true,t:"\"Yes, but I've made peace with it — you can't catch every opportunity\"",imp:"Healthy perspective. Low chasing risk. Standard allocation process appropriate. Does not affect behavioral sub-score."},
+    {s:2,noSec:true,t:"\"No — seeing others profit from investments I didn't make doesn't really bother me\"",imp:"Low regret aversion. Client tends to be more conservative and deliberate. Positive behavioral sign. Does not affect behavioral sub-score."}
+  ]},
+  {id:'Q18', part:'E', dims:['macro','behavioral'],
+   q:"How important is it to you that your portfolio keeps pace with, or outperforms, what you see peers or the broader market doing?",
+   note:"Reference point dependence is a core Prospect Theory finding. Benchmarking against S&P 500 may drive risk-taking at the wrong time.",
+   opts:[
+    {s:5,t:"Very important — underperforming would feel like failure",imp:"High reference-point dependence and social comparison. Risk of performance-chasing in bull markets. Consider a custom benchmark tied to goals."},
+    {s:4,t:"Somewhat important — I do check how the market is doing vs. my portfolio",imp:"Meaningful peer/benchmark sensitivity. Redirect benchmark conversations to goals-based progress metrics at each review."},
+    {s:2,noSec:true,t:"Not very important — I care more about meeting my own goals",imp:"Goals-oriented client. Ideal behavioral profile for long-term investing. Does not affect behavioral sub-score."},
+    {s:1,noSec:true,t:"Not at all — I don't pay attention to what others are doing",imp:"Excellent behavioral characteristic. Low herding risk. Client likely to stay invested through volatility. Does not affect behavioral sub-score."}
+  ]},
+
+  // PART F — ADDITIONAL
+  {id:'Q19', part:'F', dims:['behavioral','capacity'],
+   q:"How would you describe your knowledge and experience with investing?",
+   note:"Financial literacy moderates the reliability of self-reported risk tolerance. Low-literacy clients tend to underestimate risk in bull markets.",
+   opts:[
+    {s:1,t:"Little to no experience — I'm new to investing",imp:"Low literacy — reliability of stated risk tolerance is reduced. Default to conservative allocation until client has experienced at least one market cycle."},
+    {s:2,t:"Some experience — I understand basics but not complex strategies",imp:"Moderate literacy. Simpler portfolio structures preferred. Avoid alternatives, structured products, or complex derivatives."},
+    {s:3,t:"Moderate experience — I've invested through market cycles and understand risk/return",imp:"Reliable self-assessment. Standard allocation per goals and tolerance. More complex strategies may be suitable with explanation."},
+    {s:5,t:"Sophisticated — I have professional or extensive personal investing experience",imp:"High literacy — risk tolerance responses are most reliable. Broad opportunity set. Watch for overconfidence bias."}
+  ]},
+  {id:'Q20', part:'F', dims:['goals'],
+   q:"Are there any investments, sectors, or activities you would never want your portfolio to include — for ethical, personal, or financial reasons?",
+   note:"Values-based constraints are increasingly a regulatory requirement and a client-service differentiator.",
+   opts:[
+    {s:5,t:"No restrictions — invest for best risk-adjusted return regardless of sector",imp:"Full opportunity set. No ESG constraints. Standard allocation logic applies."},
+    {s:3,t:"Some restrictions (specific companies or minor sector exclusions)",imp:"Narrow exclusions manageable within standard portfolios. Document in IPS. Minor tracking error impact."},
+    {s:2,t:"Significant restrictions (multiple sectors or broad ESG screens)",imp:"Material constraint on opportunity set. May require dedicated ESG fund universe or separately managed accounts."},
+    {s:1,t:"Strong values-based mandate — portfolio must fully align with specific principles",imp:"Full values alignment required. Dedicated impact/SRI fund construction or custom SMAs needed. Document trade-offs."}
+  ]}
+];
+
+const partTitles = {
+  A:{title:"Part A — Time Horizon & Goals", desc:"Goals-based wealth management starts here. Your time horizon is the single most powerful objective driver of appropriate portfolio risk, and your stated goals determine the right success-probability targets across safety, market, and aspirational sub-portfolios."},
+  B:{title:"Part B — Risk Capacity: Financial Ability to Bear Loss", desc:"Objective financial constraints. Capacity answers act as hard ceilings on portfolio risk regardless of tolerance."},
+  C:{title:"Part C — Risk Tolerance: Psychological Willingness", desc:"Stable psychological risk attitudes. Validated psychometric instruments show concrete dollar-denominated scenarios outperform abstract scales."},
+  D:{title:"Part D — Behavioral Finance: Composure, Biases & Past Behavior", desc:"Past behavior questions predict actual portfolio decisions ~2× better than hypotheticals. These surface composure under stress and self-awareness."},
+  E:{title:"Part E — Macro Concerns: Inflation, Debasement & FOMO", desc:"Qualitative overlay — surfaces client anxieties that can drive poor decisions if unaddressed. Informs allocation tilts but does not change overall risk level."},
+  F:{title:"Part F — Additional Suitability Factors", desc:"CFP Board, CFA Institute, and FINRA Rule 2090 required factors. Rounds out the IPS picture."}
+};
+
+const dimTagMap = {tolerance:'tag-tol',capacity:'tag-cap',goals:'tag-goals',behavioral:'tag-beh',macro:'tag-macro'};
+const dimLabel = {tolerance:'Tolerance',capacity:'Capacity',goals:'Goals',behavioral:'Behavioral',macro:'Macro'};
+
+// Render questions (skipped if pre-rendered static HTML is present)
+const main = document.getElementById('questions');
+if(!main.querySelector('.part')){
+const partsHtml = {};
+questions.forEach(q => {
+  if(!partsHtml[q.part]) partsHtml[q.part] = [];
+  const tags = q.dims.map(d=>`<span class="tag ${dimTagMap[d]}">${dimLabel[d]}</span>`).join('');
+  const opts = q.opts.map((o,i)=>{
+    const sigHtml = o.s==null
+      ? `<span class="opt-signal sig-na">Unscored</span>`
+      : `<span class="opt-signal sig-${o.s}">${sigLabel[o.s]}</span>`;
+    return `
+    <label class="opt" data-q="${q.id}" data-i="${i}">
+      <input type="radio" name="${q.id}" value="${i}">
+      <span class="opt-label">${o.t}</span>
+      ${sigHtml}
+    </label>`;
+  }).join('');
+  partsHtml[q.part].push(`
+    <div class="qcard" id="card-${q.id}">
+      <div class="qhead">
+        <div>
+          <div class="qnum">${q.id}</div>
+          <div class="qtext">${q.q}</div>
+          <div class="qtags">${tags}</div>
+        </div>
+      </div>
+      ${opts}
+    </div>`);
+});
+
+Object.keys(partTitles).forEach(p=>{
+  if(!partsHtml[p]) return;
+  main.insertAdjacentHTML('beforeend', `
+    <section class="part">
+      <div class="part-title">${partTitles[p].title}</div>
+      ${partsHtml[p].join('')}
+    </section>`);
+}); } // end pre-render guard
+
+// Click handler
+main.addEventListener('change', e=>{
+  if(e.target.type !== 'radio') return;
+  const qid = e.target.name, idx = +e.target.value;
+  document.querySelectorAll(`[data-q="${qid}"]`).forEach(el=>el.classList.remove('selected'));
+  document.querySelector(`[data-q="${qid}"][data-i="${idx}"]`).classList.add('selected');
+  recalc();
+});
+
+const answers = {};
+
+function recalc(){
+  answers.list = {};
+  questions.forEach(q=>{
+    const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+    if(sel) answers.list[q.id] = {score:q.opts[+sel.value].s, opt:q.opts[+sel.value], q:q};
+  });
+
+  const answered = Object.keys(answers.list).length;
+  document.getElementById('progress').style.width = (answered/20*100)+'%';
+  document.getElementById('progressText').textContent = `${answered} of 20 answered`;
+
+  // Dimension averages: every question contributes to each of its tagged dimensions.
+  // Primary tag (first in dims array) = weight 1.0; secondary/additional tags = weight 0.5.
+  // Unscored options (s:null) are excluded.
+  const dimScores = {};
+  for(const d of ['tolerance','capacity','goals','behavioral','macro']){
+    let sum = 0, wsum = 0;
+    for(const q of questions){
+      const idx = q.dims.indexOf(d);
+      if(idx === -1) continue;
+      const ans = answers.list[q.id];
+      if(!ans || ans.score == null) continue;
+      // Per-option override: noSec suppresses contribution to secondary dimensions
+      if(idx > 0 && ans.opt && ans.opt.noSec) continue;
+      const w = idx === 0 ? 1.0 : 0.5;
+      sum += ans.score * w;
+      wsum += w;
+    }
+    dimScores[d] = wsum > 0 ? sum/wsum : null;
+  }
+
+  updateBar('tol', dimScores.tolerance);
+  updateBar('cap', dimScores.capacity);
+  updateBar('goal', dimScores.goals);
+  updateBar('beh', dimScores.behavioral);
+  updateBar('macro', dimScores.macro);
+
+  // Overall: capacity hard ceiling; Q12 past-behavior overrides stated tolerance
+  const tol = dimScores.tolerance;
+  const cap = dimScores.capacity;
+  const beh = dimScores.behavioral;
+  const q12 = answers.list['Q12']?.score;
+
+  let effTol = tol;
+  let tolNote = '';
+  if(tol != null && q12 != null && q12 < tol - 0.5){
+    effTol = (tol + q12) / 2;
+    tolNote = ` (stated ${tol.toFixed(1)}, adjusted down for past-behavior Q12)`;
+  }
+  if(effTol != null && beh != null && beh < effTol - 0.5){
+    effTol = (effTol + beh) / 2;
+    tolNote += ` (behavioral composure lowers effective tolerance)`;
+  }
+
+  let overall = null, binding = '';
+  if(effTol != null && cap != null){
+    overall = Math.min(effTol, cap);
+    binding = cap < effTol - 0.2 ? 'Capacity is the binding constraint.' :
+              effTol < cap - 0.2 ? 'Tolerance is the binding constraint.' :
+              'Tolerance and capacity are aligned.';
+  } else if(effTol != null){
+    overall = effTol; binding = 'Capacity not yet assessed.';
+  } else if(cap != null){
+    overall = cap; binding = 'Tolerance not yet assessed.';
+  }
+
+  // Horizon cap — short time horizons cap risk regardless of tolerance/capacity
+  const q1horizon = answers.list['Q1']?.score;
+  if(overall != null && q1horizon != null){
+    let horizonCap = null;
+    if(q1horizon === 1) horizonCap = 2.0;
+    else if(q1horizon === 2) horizonCap = 3.0;
+    if(horizonCap != null && overall > horizonCap){
+      overall = horizonCap;
+      binding = `Time horizon caps effective risk at ${horizonCap.toFixed(1)} (sequence-of-returns risk).`;
+    }
+  }
+
+  const el = document.getElementById('overallScore');
+  const band = document.getElementById('overallBand');
+  const sub = document.getElementById('overallSub');
+  if(overall != null){
+    el.textContent = overall.toFixed(2);
+    band.textContent = riskBand(overall);
+    sub.textContent = binding + tolNote;
+  } else {
+    el.textContent = '—'; band.textContent = 'Awaiting inputs';
+    sub.textContent = 'Answer tolerance and capacity questions to generate score.';
+  }
+
+  renderNarrative(dimScores, answers.list);
+  renderAllocation(dimScores, answers.list, overall);
+}
+
+function updateBar(prefix, val){
+  const scoreEl = document.getElementById(prefix+'Score');
+  const barEl = document.getElementById(prefix+'Bar');
+  if(val == null){ scoreEl.textContent='—'; barEl.style.width='0'; return; }
+  scoreEl.textContent = val.toFixed(2) + ' / 5';
+  const pct = (val-1)/4 * 100;
+  barEl.style.width = pct+'%';
+  const colors = ['#a8b8c8','#52b2bf','#3a7a9a','#2a5a80','#1d3557'];
+  const ci = Math.min(4, Math.max(0, Math.floor(val-1)));
+  barEl.style.background = colors[ci];
+}
+
+function riskBand(s){
+  if(s < 1.8) return 'Conservative';
+  if(s < 2.6) return 'Moderate-Conservative';
+  if(s < 3.4) return 'Moderate / Balanced';
+  if(s < 4.2) return 'Moderate-Growth';
+  return 'Aggressive-Growth';
+}
+
+
+function renderNarrative(d, a){
+  const box = document.getElementById('narrativeBox');
+  const list = document.getElementById('narrativeList');
+  const macroBox = document.getElementById('macroBox');
+  if(Object.keys(a).length === 0){ box.style.display='none'; return; }
+  box.style.display='block';
+
+  const paras = [];
+
+  if(d.tolerance != null){
+    paras.push(`<p><b>Tolerance (${d.tolerance.toFixed(2)}):</b> ${interpTol(d.tolerance)}</p>`);
+  }
+  if(d.capacity != null){
+    paras.push(`<p><b>Capacity (${d.capacity.toFixed(2)}):</b> ${interpCap(d.capacity)}</p>`);
+  }
+  if(d.goals != null){
+    paras.push(`<p><b>Goals & horizon (${d.goals.toFixed(2)}):</b> ${interpGoals(d.goals, a)}</p>`);
+  }
+  if(d.behavioral != null){
+    paras.push(`<p><b>Behavioral (${d.behavioral.toFixed(2)}):</b> ${interpBeh(d.behavioral, a)}</p>`);
+  }
+  list.innerHTML = paras.join('');
+
+  // Macro qualitative — commentary is descriptive, not prescriptive.
+  // Q15 options: s=1 (not concerned), s=2 (somewhat), s=4 (very), s=5 (structurally persistent)
+  // Q16 options: s=1 (not a concern), s=2 (mildly), s=4 (significantly), s=5 (deeply)
+  // Q17 options: s=5 (acted on FOMO), s=4 (still thinks about it), s=3 noSec (made peace), s=2 noSec (unaffected)
+  // Q18 options: s=5 (very important), s=4 (somewhat important), s=2 noSec (not very), s=1 noSec (not at all)
+  // Q20 options: s=5 (no restrictions), s=3 (some), s=2 (significant), s=1 (full mandate)
+  const macroItems = [];
+
+  if(a['Q14']){
+    const q14 = a['Q14'];
+    const optIdx = q14.q.opts.indexOf(q14.opt);
+    const biasCommentary = [
+      `<b>Past decision pattern (Q14):</b> Held a losing position too long. This reflects a disposition effect — anchoring to the original purchase price and finding it difficult to accept a realized loss. Clients with this pattern tend to let losses compound while locking in gains too early.`,
+      `<b>Past decision pattern (Q14):</b> Sold a position too early and missed a subsequent run-up. This reflects regret aversion and recency-driven risk reduction — the discomfort of potential downside prompting early exits before goals are reached.`,
+      `<b>Past decision pattern (Q14):</b> Followed a friend's or media tip that underperformed. This reflects a herding or social-proof orientation — decision-making shaped by the behavior or enthusiasm of others rather than independent analysis.`,
+      `<b>Past decision pattern (Q14):</b> Over-weighted a single position or sector. This reflects overconfidence — a high conviction in one's own judgment that led to insufficient diversification and excess concentration risk.`,
+      `<b>Past decision pattern (Q14):</b> Left money in cash too long rather than investing. This reflects inertia or omission bias — discomfort with action leading to opportunity cost that isn't felt as viscerally as an equivalent market loss.`,
+      null // "No major regrets" — no commentary
+    ];
+    const commentary = biasCommentary[optIdx];
+    if(commentary) macroItems.push(commentary);
+  }
+
+  if(a['Q15']){
+    const s = a['Q15'].score;
+    let txt;
+    if(s === 1) txt = 'Not a significant concern. Real-return risk (purchasing power erosion over time) is relatively low on this client\'s radar.';
+    else if(s === 2) txt = 'A background awareness but not a primary driver. Inflation is viewed as manageable within a normal investment horizon.';
+    else if(s === 4) txt = 'A meaningful planning input. Inflation risk weighs heavily on this client\'s outlook and is a recurring concern when evaluating investment outcomes.';
+    else txt = 'A deeply held conviction that sustained, structural inflation will materially erode wealth. The client views this as a defining long-term risk rather than a cyclical episode.';
+    macroItems.push(`<b>Inflation outlook (Q15):</b> ${txt}`);
+  }
+
+  if(a['Q16']){
+    const s = a['Q16'].score;
+    let txt;
+    if(s === 1) txt = 'No meaningful concern. The client expresses confidence in institutional monetary frameworks and does not view currency risk as a portfolio consideration.';
+    else if(s === 2) txt = 'A passing awareness with limited urgency. The client acknowledges the concept but does not feel it warrants significant portfolio positioning.';
+    else if(s === 4) txt = 'A significant concern. The client believes fiat currency risk and fiscal policy represent real long-term threats to the purchasing power of conventional financial assets.';
+    else txt = 'A strongly held ideological position that the current monetary system is fundamentally unsound. This view has strong potential to influence portfolio preferences, particularly toward hard or scarce assets.';
+    macroItems.push(`<b>Currency / debasement view (Q16):</b> ${txt}`);
+  }
+
+  if(a['Q17']){
+    const s = a['Q17'].score;
+    let txt;
+    if(s === 5) txt = 'High regret-aversion signal. Past missed opportunities have translated into subsequent behavioral change — the client has actively shifted toward more aggressive positioning in reaction to FOMO. This pattern is a meaningful input into understanding how the client may respond during the next bull-market cycle.';
+    else if(s === 4) txt = 'Lingering regret present. Past missed opportunities still occupy mental real estate, though they haven\'t yet produced a behavioral overreaction. The emotion remains unresolved and could resurface as a driver during the next strong market cycle.';
+    else if(s === 3) txt = 'Past FOMO acknowledged but emotionally resolved. The client has reached a degree of equanimity about missed opportunities and does not report being driven by them.';
+    else txt = 'Low regret aversion. The client is relatively unbothered by others\' investment gains and does not appear susceptible to FOMO-driven decision-making.';
+    macroItems.push(`<b>FOMO / regret aversion (Q17):</b> ${txt}`);
+  }
+
+  if(a['Q18']){
+    const s = a['Q18'].score;
+    let txt;
+    if(s === 5) txt = 'Strong reference-point dependence. The client benchmarks their experience heavily against peers and market indices, and underperformance carries significant psychological weight. This orientation can drive risk-taking during bull markets and deep anxiety during drawdowns.';
+    else if(s === 4) txt = 'Moderate benchmark awareness. The client tracks relative performance and notices when their portfolio lags peers or market averages — though it is not a primary source of distress. Some degree of relative-return sensitivity is likely to surface around review periods.';
+    else if(s === 2) txt = 'Goals-oriented rather than comparison-oriented. The client evaluates their investment experience primarily through the lens of their own financial objectives rather than how others are doing.';
+    else txt = 'Very low social comparison orientation. The client appears largely indifferent to peer or market benchmarks and is focused on their own financial picture.';
+    macroItems.push(`<b>Relative performance sensitivity (Q18):</b> ${txt}`);
+  }
+
+  if(a['Q20']){
+    const s = a['Q20'].score;
+    let txt;
+    if(s === 5) txt = 'No restrictions expressed. The client is willing to consider any investment on its risk/return merits without ethical, sector, or values-based exclusions.';
+    else if(s === 3) txt = 'Narrow exclusions noted. The client has specific companies or sectors they prefer to avoid, but the overall investable universe remains largely intact.';
+    else if(s === 2) txt = 'Meaningful ESG or values-based constraints. A broader set of sectors, activities, or instruments are off the table for this client, which requires thoughtful attention to universe construction.';
+    else txt = 'A comprehensive values mandate. The client\'s portfolio must fully reflect specific ethical or values-based principles, which significantly shapes both what can be held and how performance should be evaluated.';
+    macroItems.push(`<b>Values / ESG constraints (Q20):</b> ${txt}`);
+  }
+
+  if(macroItems.length){
+    macroBox.innerHTML = `<b style="color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase">Macro &amp; Other Considerations</b><br><br>` + macroItems.map(m=>`• ${m}`).join('<br><br>');
+    macroBox.style.display='block';
+  } else { macroBox.style.display='none'; }
+}
+
+function interpTol(s){
+  if(s < 2) return "Strongly risk-averse. Portfolio should emphasize capital preservation, short-duration fixed income, and downside protection. Loss framing should focus on nominal stability while educating on real-return trade-offs.";
+  if(s < 2.8) return "Moderately risk-averse. Bond-heavy allocation with limited equity (25–45%). Emphasize income and drawdown limits.";
+  if(s < 3.4) return "Moderate. Balanced 40–60% equity territory. Standard modern portfolio construction applies.";
+  if(s < 4.2) return "Moderate-to-high tolerance. 60–75% equity supportable. Client comfortable with meaningful drawdowns.";
+  return "High tolerance. Growth/aggressive allocation (75%+ equity) defensible. Verify against capacity and behavioral signals before confirming.";
+}
+function interpCap(s){
+  if(s < 2) return "Objectively constrained capacity. Hard ceiling on portfolio risk regardless of tolerance. Priorities: build reserves, ring-fence near-term needs, keep allocation conservative.";
+  if(s < 2.8) return "Limited capacity. Avoid illiquid alternatives and concentrated positions. Moderate equity allocation only.";
+  if(s < 3.4) return "Adequate capacity for standard allocation. No additional constraint beyond tolerance.";
+  if(s < 4.2) return "Strong capacity. Supports higher equity and a selective illiquidity premium.";
+  return "Exceptional capacity. Full opportunity set available including alternatives and concentrated positions — subject to tolerance and behavioral confirmation.";
+}
+function interpGoals(s, a){
+  let out = "";
+  if(s < 2.2) out = "Security-first goal hierarchy. Large Safety bucket; smaller Market/Aspirational allocation.";
+  else if(s < 3.4) out = "Balanced goals. Standard Safety/Market/Aspirational bucket split.";
+  else out = "Growth/aspirational goals dominant. Larger Aspirational bucket appropriate; ensure Safety still funds essentials.";
+  if(a['Q1']){
+    const h = a['Q1'].score;
+    out += ` Time horizon ${h===1?'within 5 years (short — dominates risk budget downward)':h===2?'5–15 years (medium)':h===3?'15–20 years (standard accumulation)':h===4?'20–30 years (long)':'30+ years (multigenerational)'}.`;
+  }
+  return out;
+}
+function interpBeh(s, a){
+  let out = "";
+  if(s < 2.2) out = "Low composure. Emotional biases should be accommodated, not educated away. Portfolio must stay within comfort zone even if it limits returns. Expect to de-risk under stress.";
+  else if(s < 3.2) out = "Moderate composure. Pre-commitment agreements (written response plans for drawdowns) materially improve outcomes.";
+  else if(s < 4) out = "Good composure. Client can generally ride through volatility with standard coaching.";
+  else out = "High composure / counter-cyclical instinct. Full tolerance is actionable; watch for overconfidence on the upside.";
+  if(a['Q12']){
+    const q12 = a['Q12'].score;
+    out += q12===1?' ★ Past behavior shows panic-selling — treat effective tolerance as materially lower than stated.':q12===5?' ★ Past behavior shows counter-cyclical buying — strongest possible validation of stated tolerance.':'';
+  }
+  return out;
+}
+
+// Vanguard TDF glide path (approximate). Steps 0–7: Income, 2030, 2035, 2040, 2045, 2050, 2055, 2060+
+const TDF_STEPS = [
+  {eq:30, bond:70, name:'Target Retirement Income'},
+  {eq:53, bond:47, name:'Target Retirement 2030'},
+  {eq:67, bond:33, name:'Target Retirement 2035'},
+  {eq:74, bond:26, name:'Target Retirement 2040'},
+  {eq:80, bond:20, name:'Target Retirement 2045'},
+  {eq:84, bond:16, name:'Target Retirement 2050'},
+  {eq:88, bond:12, name:'Target Retirement 2055'},
+  {eq:90, bond:10, name:'Target Retirement 2060+'}
+];
+function tdfYearToStep(yr){
+  if(yr<=2027) return 0; if(yr<=2032) return 1; if(yr<=2037) return 2;
+  if(yr<=2042) return 3; if(yr<=2047) return 4; if(yr<=2052) return 5;
+  if(yr<=2057) return 6; return 7;
+}
+
+// Diversifier baseline = 2× Vanguard's typical alt allocation, expressed as % of total portfolio.
+// Carved from fixed income. If bond < baseline, takes what is available (bond can reach 0).
+const DIV_BASELINE_PCT = 10;
+
+function computeAllocation(d, a, overall){
+  if(overall == null || !a['Q1']) return null;
+
+  const q1Ans = a['Q1'];
+  const mid = q1Ans.opt?.mid;
+  const age = parseInt(document.getElementById('clientAge')?.value) || null;
+  const CURRENT_YEAR = 2026;
+
+  // ── Step 1: TDF baseline via age + Q1 horizon average ────────────────────
+  let horizonStep, tdfCalcNote = '';
+  if(mid != null && age != null && age >= 18 && age <= 100){
+    const yr1 = CURRENT_YEAR + mid;
+    const yr2 = CURRENT_YEAR + Math.max(0, 70 - age);
+    const avgYear = (yr1 + yr2) / 2;
+    const tdfYear = Math.round(avgYear / 5) * 5;
+    horizonStep = tdfYearToStep(tdfYear);
+    tdfCalcNote = `Q1 (${mid}yr draw) + age ${age} → avg ${avgYear.toFixed(0)} → ${tdfYear} → Vanguard ${TDF_STEPS[horizonStep].name}`;
+  } else if(mid != null){
+    const tdfYear = Math.round((CURRENT_YEAR + mid) / 5) * 5;
+    horizonStep = tdfYearToStep(tdfYear);
+    tdfCalcNote = `Q1 (${mid}yr draw, no age) → ${tdfYear} → Vanguard ${TDF_STEPS[horizonStep].name}`;
+  } else {
+    horizonStep = {1:0,2:1,3:3,4:5,5:7}[q1Ans.score] ?? 3;
+    tdfCalcNote = `Vanguard ${TDF_STEPS[horizonStep].name} (fallback)`;
+  }
+
+  // ── Step 2: Risk-band glide-path shift ───────────────────────────────────
+  let bandShift;
+  if(overall < 1.8) bandShift = -2;
+  else if(overall < 2.6) bandShift = -1;
+  else if(overall < 3.4) bandShift = 0;
+  else if(overall < 4.2) bandShift = 1;
+  else bandShift = 2;
+
+  const effStep = Math.max(0, Math.min(7, horizonStep + bandShift));
+  let eq = TDF_STEPS[effStep].eq;     // % of remaining (non-cash) portfolio
+  let bond = TDF_STEPS[effStep].bond;
+
+  // ── Step 3: Cash sleeve ─────────────────────────────────────────────────
+  let cash = 0;
+  const q6near = a['Q6']?.score, q4res = a['Q4']?.score;
+  if(q6near === 1) cash += 25;
+  else if(q6near === 2) cash += 15;
+  if(q4res === 1) cash += 5;
+  cash = Math.min(cash, 40);
+
+  // Convert eq/bond to % of total portfolio
+  const remain = 100 - cash;
+  eq   = eq   * remain / 100;
+  bond = bond * remain / 100;
+
+  // ── Step 4: Diversifiers (carved FROM bond, not equity) ──────────────────
+  // Baseline = DIV_BASELINE_PCT (10%) of total portfolio, all from bond.
+  // Bond can go to 0 — this enables fixed income = 0% for long-horizon high-risk clients.
+  let div = 0;
+  const divBase = DIV_BASELINE_PCT * remain / 100;
+  const fromBond1 = Math.min(divBase, bond);
+  div += fromBond1;
+  bond -= fromBond1;
+
+  // Additional tilts from Q15/Q16 (primary) and macro score (secondary), all from bond
+  const q15s = a['Q15']?.score, q16s = a['Q16']?.score;
+  let extraDivPct = 0;
+  if(q15s === 5) extraDivPct += 7;
+  else if(q15s === 4) extraDivPct += 5;
+  if(q16s === 5) extraDivPct += 7;
+  else if(q16s === 4) extraDivPct += 4;
+  // Macro score as catch-all if Q15/Q16 not yet answered
+  if(d.macro != null && d.macro >= 3.5 && q15s == null && q16s == null) extraDivPct += 5;
+
+  const extraDivAbs = extraDivPct * remain / 100;
+  const fromBond2 = Math.min(extraDivAbs, bond);  // bond can't go below 0
+  div += fromBond2;
+  bond -= fromBond2;
+
+  // Cap diversifiers at 25% of total
+  if(div > 25){ bond += (div - 25); div = 25; }
+
+  // ── Step 5: Opportunistic sleeve (carved FROM equity) ────────────────────
+  // Driven by: (a) risk band, (b) Q19 experience, (c) Q18 outperformance desire, (d) Q17 FOMO
+  let oppPct = 0;
+  if(overall >= 4.2) oppPct += 10;
+  else if(overall >= 3.4) oppPct += 5;
+
+  const q19s = a['Q19']?.score;
+  if(q19s === 5) oppPct += 5;
+  else if(q19s === 3) oppPct += 2;
+
+  const q18s = a['Q18']?.score;
+  if(q18s === 5) oppPct += 5;
+  else if(q18s === 4) oppPct += 3;
+
+  const q17s = a['Q17']?.score;
+  if(q17s === 5) oppPct += 3;
+  else if(q17s === 4) oppPct += 2;
+
+  oppPct = Math.min(oppPct, 25);
+  let opp = oppPct * remain / 100;
+  // Carve from equity (equity can't go below 0)
+  const fromEq = Math.min(opp, eq);
+  opp = fromEq;
+  eq -= fromEq;
+
+  // ── Step 6: Q5 unstable income — shift 5% equity → bond ─────────────────
+  if(a['Q5']?.score === 1){
+    const shift = Math.min(5 * remain / 100, eq);
+    eq -= shift; bond += shift;
+  }
+
+  // ── Step 7: Clamp negatives ───────────────────────────────────────────────
+  eq = Math.max(0, eq); bond = Math.max(0, bond);
+  div = Math.max(0, div); opp = Math.max(0, opp);
+
+  // ── Step 8: Min 5% floor — suppress sleeves below the meaningful threshold
+  if(div > 0 && div < 5){ eq += div; div = 0; }
+  if(opp > 0 && opp < 5){ eq += opp; opp = 0; }
+
+  // ── Step 9: Round to integers summing to 100 ─────────────────────────────
+  let rEq = Math.round(eq), rBond = Math.round(bond),
+      rDiv = Math.round(div), rOpp = Math.round(opp), rCash = Math.round(cash);
+  let diff = 100 - (rEq + rBond + rDiv + rOpp + rCash);
+  if(diff !== 0){ if(rEq >= rBond) rEq += diff; else rBond += diff; }
+  // Re-enforce floors post-rounding
+  if(rDiv > 0 && rDiv < 5){ rEq += rDiv; rDiv = 0; }
+  if(rOpp > 0 && rOpp < 5){ rEq += rOpp; rOpp = 0; }
+  // Verify sum after suppressions (adjust largest)
+  const sum2 = rEq + rBond + rDiv + rOpp + rCash;
+  if(sum2 !== 100){ if(rEq >= rBond) rEq += (100 - sum2); else rBond += (100 - sum2); }
+
+  // ── Notes ────────────────────────────────────────────────────────────────
+  const notes = [];
+  if(rBond === 0) notes.push(`Fixed income at 0% — fully absorbed by the diversifying sleeve and/or cash ring-fence; appropriate for this horizon and risk profile.`);
+  if(rCash > 0){
+    const cp = [];
+    if(q6near === 1) cp.push('>25% near-term need (Q6)');
+    else if(q6near === 2) cp.push('10–25% near-term need (Q6)');
+    if(q4res === 1) cp.push('critical reserve deficit (Q4)');
+    notes.push(`${rCash}% cash sleeve ring-fenced for ${cp.join(' + ')}.`);
+  }
+  // Diversifier notes
+  const divDrivers = [];
+  if(q15s === 5) divDrivers.push('strong persistent-inflation view (Q15)');
+  else if(q15s === 4) divDrivers.push('high inflation concern (Q15)');
+  if(q16s === 5) divDrivers.push('deep debasement conviction (Q16)');
+  else if(q16s === 4) divDrivers.push('significant debasement concern (Q16)');
+  if(divDrivers.length) notes.push(`Diversifying sleeve expanded for ${divDrivers.join(' + ')} — additions carved from fixed income.`);
+  // Opportunistic notes
+  if(rOpp > 0){
+    const oppDrivers = [];
+    if(oppPct >= 10 && overall >= 4.2) oppDrivers.push(`Aggressive risk score (+10%)`);
+    else if(oppPct >= 5 && overall >= 3.4) oppDrivers.push(`Mod-Growth risk score (+5%)`);
+    if(q19s === 5) oppDrivers.push('sophisticated investor experience (Q19, +5%)');
+    else if(q19s === 3) oppDrivers.push('moderate experience (Q19, +2%)');
+    if(q18s === 5) oppDrivers.push('strong outperformance drive (Q18, +5%)');
+    else if(q18s === 4) oppDrivers.push('outperformance awareness (Q18, +3%)');
+    if(q17s === 5) oppDrivers.push('high FOMO history (Q17, +3%)');
+    else if(q17s === 4) oppDrivers.push('moderate FOMO history (Q17, +2%)');
+    notes.push(`Opportunistic sleeve: ${oppDrivers.join('; ')}.`);
+  }
+  if(a['Q5']?.score === 1) notes.push(`Unstable income (Q5) — 5% shifted from equity to fixed income.`);
+  if(rDiv === 0) notes.push(`Diversifying sleeve at 0% — fell below the 5% floor.`);
+  if(rOpp === 0 && oppPct > 0) notes.push(`Opportunistic sleeve suppressed — drivers totalled ${oppPct}%, below the 5% floor.`);
+  if(a['Q1']?.score <= 2) notes.push(`Short time horizon — conservative allocation is structural regardless of stated tolerance.`);
+
+  return { equity:rEq, bond:rBond, div:rDiv, opp:rOpp, cash:rCash,
+           horizonStep, bandShift, effStep, tdfCalcNote, notes };
+}
+
+function renderAllocation(d, a, overall){
+  const box = document.getElementById('allocBox');
+  const alloc = computeAllocation(d, a, overall);
+  if(!alloc){ box.style.display='none'; return; }
+  box.style.display='block';
+
+  const segs = [];
+  if(alloc.equity>0) segs.push(`<div class="alloc-seg alloc-eq" style="width:${alloc.equity}%">${alloc.equity>=8?alloc.equity+'%':''}</div>`);
+  if(alloc.bond>0)   segs.push(`<div class="alloc-seg alloc-bond" style="width:${alloc.bond}%">${alloc.bond>=8?alloc.bond+'%':''}</div>`);
+  if(alloc.div>0)    segs.push(`<div class="alloc-seg alloc-b3" style="width:${alloc.div}%">${alloc.div>=8?alloc.div+'%':''}</div>`);
+  if(alloc.opp>0)    segs.push(`<div class="alloc-seg alloc-opp" style="width:${alloc.opp}%">${alloc.opp>=8?alloc.opp+'%':''}</div>`);
+  if(alloc.cash>0)   segs.push(`<div class="alloc-seg alloc-cash" style="width:${alloc.cash}%">${alloc.cash>=8?alloc.cash+'%':''}</div>`);
+  document.getElementById('allocBar').innerHTML = segs.join('');
+
+  const rows = [
+    {label:'Equities', pct:alloc.equity, color:'#1d4e7a'},
+    {label:'Fixed income / credit', pct:alloc.bond, color:'#3aabab'},
+    {label:'Inflation hedge / diversifiers', pct:alloc.div, color:'#c4904a'},
+    {label:'Opportunistic', pct:alloc.opp, color:'#7a6aaa'},
+    {label:'Cash (ring-fenced)', pct:alloc.cash, color:'#a0adb8'}
+  ];
+  document.getElementById('allocTable').innerHTML = rows.map(r=>
+    `<div class="alloc-row"><span><span class="alloc-key" style="background:${r.color}"></span>${r.label}</span><b>${r.pct}%</b></div>`
+  ).join('');
+
+  document.getElementById('allocMeta').textContent = TDF_STEPS[alloc.effStep].name;
+  document.getElementById('allocNotes').innerHTML = alloc.notes.map(n=>`<li>${n}</li>`).join('');
+}
+
+function resetAll(){
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.opt.selected').forEach(el=>el.classList.remove('selected'));
+  const nameEl = document.getElementById('clientName');
+  const ageEl = document.getElementById('clientAge');
+  if(nameEl) nameEl.value='';
+  if(ageEl) ageEl.value='';
+  recalc();
+}
+function downloadSummary(){
+  const clientName = document.getElementById('clientName')?.value?.trim() || 'Client';
+  const clientAge  = document.getElementById('clientAge')?.value?.trim()  || '';
+  const overall    = document.getElementById('overallScore')?.textContent || '—';
+  const band       = document.getElementById('overallBand')?.textContent  || '';
+  const sub        = document.getElementById('overallSub')?.textContent   || '';
+
+  // Collect allocation table rows
+  const allocBox = document.getElementById('allocBox');
+  const allocTable = document.getElementById('allocTable')?.innerHTML || '';
+  const allocMeta  = document.getElementById('allocMeta')?.textContent  || '';
+  const allocNotes = document.getElementById('allocNotes')?.innerHTML   || '';
+  const allocShown = allocBox?.style.display !== 'none';
+
+  // Collect narrative
+  const narBox   = document.getElementById('narrativeBox');
+  const narList  = document.getElementById('narrativeList')?.innerHTML || '';
+  const macroBox = document.getElementById('macroBox');
+  const macroHTML= macroBox?.style.display !== 'none' ? macroBox?.innerHTML : '';
+  const narShown = narBox?.style.display !== 'none';
+
+  // Dimension scores
+  const dims = [
+    {label:'Risk Tolerance',  id:'tolScore'},
+    {label:'Risk Capacity',   id:'capScore'},
+    {label:'Goals / Horizon', id:'goalScore'},
+    {label:'Behavioral',      id:'behScore'},
+    {label:'Macro',           id:'macroScore'}
+  ].map(d=>({label:d.label, val:document.getElementById(d.id)?.textContent||'—'}));
+
+  const today = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>Risk Summary — ${clientName}</title>
+<style>
+  body{font-family:'Segoe UI',system-ui,sans-serif;margin:0;padding:32px;color:#1a1a2e;background:#fff;font-size:13px;line-height:1.6}
+  h1{font-size:22px;margin:0 0 4px;color:#0a1840}
+  .sub{font-size:12px;color:#555;margin-bottom:24px}
+  .section{margin-bottom:24px}
+  h2{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#0a1840;
+     border-bottom:2px solid #2a6fb0;padding-bottom:4px;margin:0 0 10px}
+  .score-big{font-size:40px;font-weight:700;color:#0a1840;line-height:1}
+  .band{font-size:14px;font-weight:600;color:#2a6fb0;margin-top:2px}
+  .band-sub{font-size:11px;color:#666;margin-top:2px}
+  .dim-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid #f0f0f0}
+  .dim-row:last-child{border-bottom:none}
+  .alloc-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+  .alloc-row:last-child{border-bottom:none}
+  .alloc-row b{color:#0a1840}
+  .alloc-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .meta{font-size:11px;color:#888;font-style:italic;margin-top:4px}
+  .note-list{padding-left:16px;margin:6px 0}
+  .note-list li{margin-bottom:4px;font-size:12px;color:#333}
+  .narr p{margin:0 0 8px;font-size:12.5px}
+  .macro{background:#fff9f0;border:1px solid #f3dfbf;border-radius:4px;padding:9px;font-size:12px;margin-top:8px;color:#7a4e1a}
+  @media print{body{padding:16px}}
+</style></head><body>
+<h1>Risk Assessment Summary — ${clientName}</h1>
+<div class="sub">${clientAge ? `Age ${clientAge} · ` : ''}Generated ${today}</div>
+
+<div class="section" style="display:flex;gap:32px;flex-wrap:wrap">
+  <div>
+    <h2>Overall Risk Score</h2>
+    <div class="score-big">${overall}</div>
+    <div class="band">${band}</div>
+    <div class="band-sub">${sub}</div>
+  </div>
+  <div style="flex:1;min-width:200px">
+    <h2>Dimension Scores</h2>
+    ${dims.map(d=>`<div class="dim-row"><span>${d.label}</span><b>${d.val}</b></div>`).join('')}
+  </div>
+</div>
+
+${allocShown ? `<div class="section">
+  <h2>Suggested Allocation</h2>
+  ${allocTable}
+  <div class="meta">${allocMeta}</div>
+  <ul class="note-list">${allocNotes}</ul>
+</div>` : ''}
+
+${narShown ? `<div class="section narr">
+  <h2>Qualitative Assessment</h2>
+  ${narList}
+  ${macroHTML ? `<div class="macro">${macroHTML}</div>` : ''}
+</div>` : ''}
+
+<div style="margin-top:32px;font-size:10.5px;color:#aaa;border-top:1px solid #eee;padding-top:10px">
+  Scoring framework per RIA Question Bank &amp; Scoring Guide. This summary is a starting point for advisor-client discussion — not a standalone suitability determination.
+</div>
+</body></html>`;
+
+  const w = window.open('','_blank','width=820,height=900');
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+}
+</script>
+</body>
+</html>
